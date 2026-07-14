@@ -29,7 +29,21 @@ const popularUsers = [
 ]
 
 function App() {
-  const [username, setUsername] = useState('')
+  const [searchHistory, setSearchHistory] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('letterboxd_search_history') || '[]')
+    } catch (e) {
+      return []
+    }
+  })
+  const [username, setUsername] = useState(() => {
+    try {
+      const history = JSON.parse(localStorage.getItem('letterboxd_search_history') || '[]')
+      return history.length > 0 ? history[0] : ''
+    } catch (e) {
+      return ''
+    }
+  })
   const [spotifyToken, setSpotifyToken] = useState(null)
   const [loading, setLoading] = useState(false)
   const [movies, setMovies] = useState([])
@@ -45,6 +59,23 @@ function App() {
   const [expandedMovieTitle, setExpandedMovieTitle] = useState(null)
   const [demoUser, setDemoUser] = useState('')
   const [previewPlaylistId, setPreviewPlaylistId] = useState(null)
+
+  const addToHistory = (user) => {
+    const cleanedUser = user.trim().toLowerCase()
+    if (!cleanedUser) return
+    
+    setSearchHistory(prev => {
+      const filtered = prev.filter(u => u.toLowerCase() !== cleanedUser)
+      const updated = [cleanedUser, ...filtered].slice(0, 3)
+      localStorage.setItem('letterboxd_search_history', JSON.stringify(updated))
+      return updated
+    })
+  }
+
+  const clearHistory = () => {
+    setSearchHistory([])
+    localStorage.removeItem('letterboxd_search_history')
+  }
 
   // Persist followed/saved playlist IDs locally to preserve UI state across reloads
   useEffect(() => {
@@ -114,6 +145,7 @@ function App() {
                 setError(`No activity found for "${savedUsername}". Make sure the profile is public and the username is correct.`)
               } else {
                 setMovies(items)
+                addToHistory(savedUsername)
                 if (savedMovieTitle) {
                   setExpandedMovieTitle(savedMovieTitle)
                 }
@@ -152,6 +184,7 @@ function App() {
         setError(`No activity found for "${username}". Make sure the profile is public and the username is correct.`)
       } else {
         setMovies(items)
+        addToHistory(username)
       }
     } catch (err) {
       setError(`Could not find a Letterboxd account for "${username}". Please check the username and try again.`)
@@ -172,6 +205,7 @@ function App() {
         setError(`No activity found for "${demoUsername}". Make sure the profile is public and the username is correct.`)
       } else {
         setMovies(items)
+        addToHistory(demoUsername)
       }
     } catch (err) {
       setError(`Could not find a Letterboxd account for "${demoUsername}". Please try again.`)
@@ -278,16 +312,43 @@ function App() {
                   </button>
                 </form>
 
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', marginTop: '-4px', lineHeight: '1.4' }}>
-                  no account? try with{' '}
-                  <button
-                    type="button"
-                    onClick={() => handleDemoClick(demoUser)}
-                    style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: 'inherit', fontFamily: 'inherit', display: 'inline' }}
-                  >
-                    {demoUser}
-                  </button>
-                </p>
+                {searchHistory.length === 0 ? (
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', marginTop: '-4px', lineHeight: '1.4' }}>
+                    no account? try with{' '}
+                    <button
+                      type="button"
+                      onClick={() => handleDemoClick(demoUser)}
+                      style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: 'inherit', fontFamily: 'inherit', display: 'inline' }}
+                    >
+                      {demoUser}
+                    </button>
+                  </p>
+                ) : (
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', marginTop: '-4px', lineHeight: '1.4' }}>
+                    recent profiles:{' '}
+                    {searchHistory.map((user, idx) => (
+                      <span key={user}>
+                        <button
+                          type="button"
+                          onClick={() => handleDemoClick(user)}
+                          style={{ background: 'none', border: 'none', color: 'var(--accent-primary)', cursor: 'pointer', textDecoration: 'underline', padding: 0, fontSize: 'inherit', fontFamily: 'inherit', display: 'inline' }}
+                        >
+                          {user}
+                        </button>
+                        {idx < searchHistory.length - 1 && ', '}
+                      </span>
+                    ))}
+                    {' · '}
+                    <button
+                      type="button"
+                      onClick={clearHistory}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '0.75rem', fontFamily: 'inherit', display: 'inline', opacity: 0.7 }}
+                      title="Clear search history"
+                    >
+                      clear
+                    </button>
+                  </p>
+                )}
 
                 {error && (
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '14px 16px', borderRadius: 'var(--radius-sm)', background: 'rgba(255, 80, 80, 0.1)', border: '1px solid rgba(255, 80, 80, 0.3)' }}>

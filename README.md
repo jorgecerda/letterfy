@@ -12,6 +12,7 @@ discover spotify playlists based on your letterboxd diary. letterfy bridges your
 - **secure authorization**: authentication is handled securely on the client side using the oauth2 authorization code flow with pkce.
 - **token refresh**: automatically refreshes expired spotify sessions in the background to ensure continuous usage.
 - **search caching**: caches search queries in-memory during your session to avoid duplicate api requests and reduce rate limit issues.
+- **search history and prefilling**: caches successfully searched letterboxd profiles locally to remember returning users and offer quick-access profile shortcuts.
 - **integrated player**: preview playlists using the official spotify web embed player inside a responsive, glassmorphic modal lightbox.
 
 ## design system
