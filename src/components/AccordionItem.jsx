@@ -1,71 +1,86 @@
 import { useEffect, useRef } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, Film } from 'lucide-react'
 import PlaylistGrid from './PlaylistGrid'
 
-export default function AccordionItem({ movie, username, spotifyToken, savedPlaylists, onSave, isOpen, onToggle, onPreview }) {
+function splitTitleAndYear(fullTitle) {
+  const match = fullTitle.match(/^(.*)\s\((\d{4})\)$/)
+  if (!match) return { name: fullTitle, year: null }
+  return { name: match[1], year: match[2] }
+}
+
+export default function AccordionItem({ index, movie, username, spotifyToken, savedPlaylists, onSave, isOpen, onToggle, onPreview }) {
   const headerRef = useRef(null)
+  const { name, year } = splitTitleAndYear(movie.title)
+  const trackIndex = String(index).padStart(2, '0')
 
   useEffect(() => {
     // Only scroll directly from AccordionItem if NOT connected to Spotify.
-    // If connected to Spotify, PlaylistGrid will coordinate the scroll after loading content.
+    // If connected to Spotify, PlaylistGrid coordinates the scroll after loading content.
     if (isOpen && !spotifyToken) {
       const timer = setTimeout(() => {
         if (headerRef.current) {
           headerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
         }
-      }, 300) // Wait 300ms for height transitions to complete
+      }, 300)
       return () => clearTimeout(timer)
     }
   }, [isOpen, spotifyToken])
 
   return (
-    <div
-      className="glass-panel"
-      style={{
-        width: '100%',
-        border: isOpen ? '1px solid var(--accent-primary)' : '1px solid var(--glass-border)',
-        transition: 'border-color 0.2s ease',
-        overflow: 'hidden'
-      }}
-    >
-      {/* Header row */}
-      <div
-        ref={headerRef}
-        onClick={onToggle}
-        style={{
-          padding: '16px 20px',
-          cursor: 'pointer',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          userSelect: 'none',
-          scrollMarginTop: '24px' // Breathing room at top of viewport
-        }}
-      >
-        <h3 style={{ fontSize: '1.05rem', margin: 0, lineHeight: '1.3' }}>{movie.title}</h3>
-        <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', flexShrink: 0, marginLeft: '16px' }}>
-          {isOpen ? <><ChevronUp size={18} /> Hide playlists</> : <><ChevronDown size={18} /> Find playlists</>}
-        </span>
-      </div>
+    <article className={`diary-row ${isOpen ? 'is-open' : ''}`}>
+      <h2 className="diary-row-heading">
+        <button
+          ref={headerRef}
+          type="button"
+          className="diary-trigger"
+          aria-expanded={isOpen}
+          onClick={onToggle}
+        >
+          <span className="diary-index mono-data" aria-hidden="true">
+            {trackIndex}
+          </span>
 
-      {/* Expandable content wrapper with CSS Grid Height Animation */}
-      <div 
-        className={`accordion-content ${isOpen ? 'expanded' : ''}`}
-        style={{ borderTop: isOpen ? '1px solid var(--glass-border)' : '1px solid transparent' }}
-      >
-        <div style={{ minHeight: 0 }}>
-          <PlaylistGrid
-            movie={movie}
-            username={username}
-            spotifyToken={spotifyToken}
-            savedPlaylists={savedPlaylists}
-            onSave={onSave}
-            isOpen={isOpen}
-            headerRef={headerRef}
-            onPreview={onPreview}
-          />
+          {movie.posterUrl ? (
+            <img
+              src={movie.posterUrl}
+              alt=""
+              loading="lazy"
+              className="diary-thumb"
+            />
+          ) : (
+            <span className="diary-thumb-placeholder" aria-hidden="true">
+              <Film size={15} />
+            </span>
+          )}
+
+          <span className="diary-film-info">
+            <span className="diary-film-title">{name}</span>
+            {year && <span className="diary-film-year mono-data">{year}</span>}
+          </span>
+
+          <span className="diary-action-cue">
+            <span className="diary-action-label">{isOpen ? 'Close' : 'Playlists'}</span>
+            <ChevronDown size={16} className="diary-chevron" aria-hidden="true" />
+          </span>
+        </button>
+      </h2>
+
+      <div className={`accordion-content ${isOpen ? 'expanded' : ''}`}>
+        <div>
+          <div className="accordion-inner">
+            <PlaylistGrid
+              movie={movie}
+              username={username}
+              spotifyToken={spotifyToken}
+              savedPlaylists={savedPlaylists}
+              onSave={onSave}
+              isOpen={isOpen}
+              headerRef={headerRef}
+              onPreview={onPreview}
+            />
+          </div>
         </div>
       </div>
-    </div>
+    </article>
   )
 }
