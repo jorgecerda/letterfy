@@ -488,7 +488,7 @@ function App() {
                 rel="noreferrer"
                 className="footer-link"
               >
-                crda.dev
+                crd△
               </a>
             </span>
           </div>
