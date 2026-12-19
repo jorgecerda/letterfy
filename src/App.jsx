@@ -4,6 +4,7 @@ import { fetchLetterboxdRSS } from './utils/letterboxd'
 import { loginToSpotify, getTokenFromCode, getStoredToken, logoutFromSpotify, followPlaylist } from './utils/spotify'
 import AccordionItem from './components/AccordionItem'
 import PreviewModal from './components/PreviewModal'
+import Ripple from './components/Ripple'
 import './App.css'
 
 const popularUsers = [
@@ -303,7 +304,8 @@ function App() {
         </header>
 
         <main className="main-stage">
-          <div className="container" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          {movies.length === 0 && <Ripple />}
+          <div className="container main-stage-inner">
             {movies.length === 0 ? (
               <section className="landing-layout" aria-label="Connect Letterboxd diary">
                 <div className="landing-copy">
